@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modelo de Regresión Lineal en el Navegador</title>
+    <link rel="stylesheet" href="https://pyscript.net/releases/2024.1.1/core.css">
+    <script type="module" src="https://pyscript.net/releases/2024.1.1/core.js"></script>
+    <style>
+        :root {
+            --primary-color: #007bff;
+            --secondary-color: #6c757d;
+            --success-color: #28a745;
+            --background-color: #f8f9fa;
+            --card-bg: #ffffff;
+            --text-color: #212529;
+            --border-color: #dee2e6;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background-color: var(--card-bg);
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        h1,
+        h2 {
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 20px;
+        }
+
+        .tab-button {
+            background-color: transparent;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            font-size: 16px;
+            color: var(--secondary-color);
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .tab-button.active {
+            color: var(--primary-color);
+            border-bottom-color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="file"],
+        select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+
+        .data-table th,
+        .data-table td {
+            border: 1px solid var(--border-color);
+            padding: 8px;
+            text-align: left;
+        }
+
+        .data-table input {
+            width: 95%;
+            border: none;
+            padding: 4px;
+        }
+
+        #plot-container,
+        #results-container {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        #plot-container img {
+            max-width: 100%;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+        }
+
+        .status-message {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        .status-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status-info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h1>🤖 Modelo de Regresión Lineal en el Navegador</h1>
+        <p>Esta aplicación utiliza Machine Learning (Python con Scikit-learn) directamente en tu navegador para crear
+            modelos de regresión lineal y hacer predicciones. No se necesita un servidor.</p>
+
+        <div class="tabs">
+            <button class="tab-button active" onclick="openTab(event, 'data-input-tab')">1. Datos de
+                Entrenamiento</button>
+            <button class="tab-button" onclick="openTab(event, 'training-tab')">2. Entrenar y Visualizar</button>
+            <button class="tab-button" onclick="openTab(event, 'prediction-tab')">3. Predecir</button>
+        </div>
+
+        <!-- Tab 1: Data Input -->
+        <div id="data-input-tab" class="tab-content active">
+            <h2>Paso 1: Proporcionar los Datos</h2>
+
+            <div class="form-group">
+                <label>Selecciona el escenario:</label>
+                <select id="scenario-select">
+                    <option value="temp">Temperatura vs. Tiempo</option>
+                    <option value="dist">Distancia vs. Tiempo (Velocidad Const.)</option>
+                    <option value="energy">Energía vs. Masa (E=mc²)</option>
+                    <option value="custom">Personalizado</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label><input type="radio" name="data-source" value="file" checked onchange="toggleDataSource()"> Subir
+                    Archivo (CSV, Excel, SQLite)</label>
+                <label><input type="radio" name="data-source" value="manual" onchange="toggleDataSource()"> Ingresar
+                    Datos Manualmente</label>
+            </div>
+
+            <div id="file-upload-area">
+                <div class="form-group">
+                    <label for="file-input">Selecciona un archivo:</label>
+                    <input type="file" id="file-input" accept=".csv, .xlsx, .db, .sqlite">
+                </div>
+                <p><small>El sistema usará las dos primeras columnas del archivo como Variable X (independiente) y
+                        Variable Y (dependiente).</small></p>
+            </div>
+
+            <div id="manual-data-area" style="display:none;">
+                <p>Ingresa los datos para las variables. La primera columna es la independiente (X) y la segunda, la
+                    dependiente (Y).</p>
+                <button onclick="addTableRow()">➕ Añadir Fila</button>
+                <button onclick="clearTable()">🗑️ Limpiar Tabla</button>
+                <table class="data-table" id="manual-data-table">
+                    <thead>
+                        <tr>
+                            <th id="col-x-header">Variable X (Independiente)</th>
+                            <th id="col-y-header">Variable Y (Dependiente)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Filas se añadirán dinámicamente -->
+                    </tbody>
+                </table>
+            </div>
+            <div id="status"></div>
+        </div>
+
+        <!-- Tab 2: Training -->
+        <div id="training-tab" class="tab-content">
+            <h2>Paso 2: Entrenar el Modelo y Ver Resultados</h2>
+            <button id="train-button" py-click="train_model">Entrenar Modelo y Generar Gráfico</button>
+            <div id="results-container">
+                <h3>Resultados del Modelo</h3>
+                <p id="model-equation"></p>
+                <p id="model-r2"></p>
+            </div>
+            <div id="plot-container">
+                <h3>Visualización de la Regresión</h3>
+                <div id="plot"></div>
+            </div>
+        </div>
+
+        <!-- Tab 3: Prediction -->
+        <div id="prediction-tab" class="tab-content">
+            <h2>Paso 3: Realizar una Predicción</h2>
+            <p>Una vez entrenado el modelo, ingresa un valor para la Variable X para predecir la Variable Y.</p>
+            <div class="form-group">
+                <label for="prediction-x-input">Valor de X:</label>
+                <input type="number" id="prediction-x-input" placeholder="Ej: 50">
+            </div>
+            <button py-click="predict_value">Predecir Y</button>
+            <div id="prediction-result" style="margin-top: 20px; font-size: 1.2em; font-weight: bold;"></div>
+        </div>
+    </div>
+
+    <py-config>
+        packages = [
+        "pandas",
+        "scikit-learn",
+        "matplotlib",
+        "openpyxl",
+        "sqlalchemy"
+        ]
+    </py-config>
+
+    <!-- Referencia al archivo Python externo -->
+    <py-script src="app.py"></py-script>
+
+    <script>
+        // --- Funciones de UI (JavaScript Puro) ---
+        function openTab(evt, tabName) {
+            var i, tabcontent, tabbuttons;
+            tabcontent = document.getElementsByClassName("tab-content");
+            for (i = 0; i < tabcontent.length; i++) {
+                tabcontent[i].classList.remove("active");
+            }
+            tabbuttons = document.getElementsByClassName("tab-button");
+            for (i = 0; i < tabbuttons.length; i++) {
+                tabbuttons[i].classList.remove("active");
+            }
+            document.getElementById(tabName).classList.add("active");
+            evt.currentTarget.classList.add("active");
+        }
+
+        function toggleDataSource() {
+            const fileArea = document.getElementById('file-upload-area');
+            const manualArea = document.getElementById('manual-data-area');
+            const source = document.querySelector('input[name="data-source"]:checked').value;
+
+            if (source === 'file') {
+                fileArea.style.display = 'block';
+                manualArea.style.display = 'none';
+            } else {
+                fileArea.style.display = 'none';
+                manualArea.style.display = 'block';
+            }
+        }
+
+        function addTableRow(x_val = '', y_val = '') {
+            const tableBody = document.querySelector("#manual-data-table tbody");
+            const newRow = document.createElement("tr");
+            newRow.innerHTML = `
+                <td><input type="number" value="${x_val}" step="any"></td>
+                <td><input type="number" value="${y_val}" step="any"></td>
+            `;
+            tableBody.appendChild(newRow);
+        }
+
+        function clearTable() {
+            const tableBody = document.querySelector("#manual-data-table tbody");
+            tableBody.innerHTML = ''; // Elimina todas las filas
+        }
+    </script>
+
+</body>
+
+</html>
